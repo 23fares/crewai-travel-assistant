@@ -1,0 +1,29 @@
+[project]
+name = "travel-assistant-crew"
+version = "0.1.0"
+description = "A simple CrewAI travel assistant with a shared Gradio and CLI backend"
+readme = "README.md"
+requires-python = ">=3.11,<3.14"
+dependencies = [
+    "crewai[google-genai]==1.15.50",
+    "python-dotenv>=1.1,<2",
+    "pydantic>=2.11.9,<2.13",
+    "gradio==6.33.0",
+]
+
+[project.scripts]
+travel_assistant = "src.main:run"
+run_crew = "src.main:run"
+
+[build-system]
+requires = ["hatchling>=1.26,<2"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src"]
+
+[tool.hatch.build.targets.wheel.force-include]
+"app.py" = "app.py"
+
+[tool.crewai]
+type = "crew"

@@ -1,0 +1,14 @@
+.env
+.venv/
+__pycache__/
+*.py[cod]
+output/
+.cache/
+.pytest_cache/
+.gradio/
+dist/
+
+# Keep tests and sample files locally.
+/tests/
+/examples/
+/example_request.json
