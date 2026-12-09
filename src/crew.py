@@ -2,6 +2,7 @@
 
 import json
 import os
+import re
 from pathlib import Path
 
 from dotenv import load_dotenv
@@ -60,10 +61,17 @@ def check_search_result(output, name, usage, responses, validation_errors):
     return True, output
 
 
+def json_response(raw):
+    """Accept plain JSON or one complete JSON code fence, without guessing content."""
+    text = raw.strip()
+    fenced = re.fullmatch(r"```(?:json)?\s*\n(.*?)\n```", text, flags=re.DOTALL | re.IGNORECASE)
+    return fenced.group(1).strip() if fenced else text
+
+
 def check_structured_output(output, model, request, validation_errors):
     """Parse a planner/advisor response locally with its Pydantic model."""
     try:
-        parsed = model.model_validate_json(output.raw, context={"request": request})
+        parsed = model.model_validate_json(json_response(output.raw), context={"request": request})
     except ValueError as error:
         return validation_failure(model.__name__, error, validation_errors)
     output.pydantic = parsed
@@ -76,7 +84,7 @@ def check_final_selection(output, request, source_tasks, validation_errors):
     """Combine the selected IDs with completed tasks, then validate the result."""
     flight_task, hotel_task, itinerary_task, advice_task = source_tasks
     try:
-        selection = ReportSelection.model_validate_json(output.raw)
+        selection = ReportSelection.model_validate_json(json_response(output.raw))
         result = build_result(
             request, json.loads(flight_task.output.raw), json.loads(hotel_task.output.raw),
             itinerary_task.output.pydantic, advice_task.output.pydantic, selection,
@@ -170,7 +178,9 @@ def build_and_run_crew(request: TravelRequest | dict, *, seed=42, llm=None, verb
                     "Choose an affordable hotel when available; otherwise choose the cheapest. Supply "
                     "flight_reason and hotel_reason as qualitative single-line plain prose: no numbers, "
                     "prices, currency amounts, star classifications, booking confirmations or entry rules. "
-                    "Return only the selection JSON; Python preserves all itinerary/advice and computes costs.",
+                    'Return only a JSON object with these four fields: selected_flight_id, '
+                    'selected_hotel_id, flight_reason, hotel_reason. Do not write a Markdown report '
+                    'or wrap the JSON in code fences. Python preserves all itinerary/advice and computes costs.',
         expected_output=expected_json(ReportSelection), agent=report_agent, context=source_tasks,
         guardrail=lambda output: check_final_selection(output, request, source_tasks, validation_errors),
         guardrail_max_retries=2,

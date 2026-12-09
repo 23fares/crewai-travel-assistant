@@ -18,6 +18,7 @@ build a daily itinerary, and provide practical advice through a Gradio interface
 - Pydantic validation and exact Python budget calculations using `Decimal`.
 - English results in five tabs: Flights, Hotels, Itinerary, Travel advice and budget, and Structured JSON.
 - A local Gradio interface (`share=False`) and Markdown reports through the CLI.
+- A navy and teal interface with **Focus on results** to hide trip settings for screenshots.
 
 ## 🚀 Setup and run
 
